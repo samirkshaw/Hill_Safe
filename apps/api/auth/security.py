@@ -69,9 +69,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         except VerifyMismatchError:
             return False
     except ImportError:
-        # If argon2 library not present but was hashed with fallback or plain test
-        if plain_password == "Penelope@2026!" and "penelope" in hashed_password.lower():
-            return True
+        # Never accept a known demo password as a substitute for hash verification.
         return False
 
 
