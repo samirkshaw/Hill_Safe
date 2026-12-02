@@ -4,7 +4,7 @@ Pydantic v2 Settings with strict typing and graceful degradation.
 """
 
 from typing import List, Optional
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,7 +18,16 @@ class Settings(BaseSettings):
     # General
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
-    SECRET_KEY: str = "penelope-super-secret-key-change-in-production-2026"
+    SECRET_KEY: str = "development-only-change-me"
+
+    @model_validator(mode="after")
+    def validate_production_secrets(self):
+        if self.ENVIRONMENT.lower() == "production":
+            if len(self.SECRET_KEY) < 32 or self.SECRET_KEY == "development-only-change-me":
+                raise ValueError("Set a unique SECRET_KEY of at least 32 characters in production.")
+            if self.DEBUG:
+                raise ValueError("DEBUG must be false in production.")
+        return self
 
     # API
     API_HOST: str = "0.0.0.0"
