@@ -9,6 +9,8 @@ Loads:
 """
 
 import logging
+import os
+import secrets
 from datetime import datetime, timedelta
 from sqlalchemy import select, func
 from apps.api.database import SessionLocal, init_db
@@ -38,50 +40,36 @@ DEMO_USERS = [
         "name": "Aarav Sharma",
         "role": "citizen",
         "org": "Chamoli Resident Union",
-        "password": "Penelope@2026!"
+        "password": os.getenv("PENELOPE_DEMO_PASSWORD") or secrets.token_urlsafe(18)
     },
     {
         "email": "tourist@penelope.org",
         "name": "Elena Rostova",
         "role": "tourist",
         "org": "Himalayan Trekking Expedition",
-        "password": "Penelope@2026!"
+        "password": os.getenv("PENELOPE_DEMO_PASSWORD") or secrets.token_urlsafe(18)
     },
     {
         "email": "authority@penelope.org",
         "name": "Dr. Rajeshwar Pant",
         "role": "authority",
         "org": "Uttarakhand State Disaster Management Authority",
-        "password": "Penelope@2026!"
+        "password": os.getenv("PENELOPE_DEMO_PASSWORD") or secrets.token_urlsafe(18)
     },
     {
         "email": "responder@penelope.org",
         "name": "Commander Vikram Rathore",
         "role": "responder",
         "org": "NDRF 8th Battalion - Mountain Rescue",
-        "password": "Penelope@2026!"
+        "password": os.getenv("PENELOPE_DEMO_PASSWORD") or secrets.token_urlsafe(18)
     },
     {
         "email": "ngo@penelope.org",
         "name": "Priyanka Nair",
         "role": "ngo",
         "org": "SEEDS Disaster Relief India",
-        "password": "Penelope@2026!"
+        "password": os.getenv("PENELOPE_DEMO_PASSWORD") or secrets.token_urlsafe(18)
     },
-    {
-        "email": "admin@penelope.org",
-        "name": "System Administrator",
-        "role": "admin",
-        "org": "PENELOPE Operations",
-        "password": "Penelope@2026!"
-    },
-    {
-        "email": "tripambiswas007@gmail.com",
-        "name": "Tripam Biswas",
-        "role": "admin",
-        "org": "PENELOPE Disaster Management & Early Warning Directorate",
-        "password": "Penelope@2026!"
-    }
 ]
 
 
@@ -101,17 +89,18 @@ def seed_database():
                     is_active=True
                 )
                 db.add(new_user)
-            elif existing_user.email == "tripambiswas007@gmail.com":
-                existing_user.role = "admin"
-                existing_user.name = u_data["name"]
-                existing_user.org = u_data["org"]
+        # Disable legacy accounts whose administrator role/password was publicly hardcoded.
+        legacy_admin = db.execute(select(User).where(User.email.in_(["admin@penelope.org", "tripambiswas007@gmail.com"]))).scalars().all()
+        for account in legacy_admin:
+            account.role = "citizen"
+            account.is_active = False
         db.commit()
 
         # Check if locations already seeded
         loc_count = db.execute(select(func.count(Location.id))).scalar() or 0
         user_count = db.execute(select(func.count(User.id))).scalar() or 0
 
-        if loc_count >= 600 and user_count >= 7:
+        if loc_count >= 600 and user_count >= 5:
             logger.info(f"Database already seeded ({loc_count} locations, {user_count} users). Skipping duplicate geo seed.")
             return
 
