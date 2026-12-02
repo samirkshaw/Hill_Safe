@@ -29,6 +29,7 @@ export default function HeroLanding({ onExploreClick, onOpenDemoVideo }: HeroLan
   } = usePenelopeStore();
 
   const [isDemoPlaying, setIsDemoPlaying] = useState(false);
+  const [isContactOpen, setIsContactOpen] = useState(false);
 
   return (
     <div className="relative min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col justify-between overflow-hidden select-none">
@@ -124,6 +125,7 @@ export default function HeroLanding({ onExploreClick, onOpenDemoVideo }: HeroLan
             setActiveNavTab(tabId);
             if (tabId === "alerts" || tabId === "features") onExploreClick();
             if (tabId === "about") setTransparencyModalOpen(true);
+            if (tabId === "contact") setIsContactOpen(true);
           }}
         />
 
@@ -398,6 +400,56 @@ export default function HeroLanding({ onExploreClick, onOpenDemoVideo }: HeroLan
                   <span>Launch Live Map</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Emergency Helplines & Contact Modal */}
+      {isContactOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-lg">
+          <div className="relative w-full max-w-lg glass-surface-3 rounded-3xl p-6 border border-white/20 shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
+              <div className="flex items-center gap-2">
+                <Bell className="w-5 h-5 text-teal-400" />
+                <h3 className="text-base font-bold text-white">
+                  Emergency Helplines &amp; Operations Contact
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsContactOpen(false)}
+                className="px-3 py-1 rounded-xl bg-white/10 text-xs font-semibold text-slate-300 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-300">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-3 rounded-xl bg-black/40 border border-white/10">
+                  <div className="text-slate-400">National Disaster Helpline</div>
+                  <div className="text-base font-black text-teal-400 font-mono mt-0.5">1070</div>
+                </div>
+                <div className="p-3 rounded-xl bg-black/40 border border-white/10">
+                  <div className="text-slate-400">State Control Room (SDMA)</div>
+                  <div className="text-base font-black text-teal-400 font-mono mt-0.5">1077</div>
+                </div>
+                <div className="p-3 rounded-xl bg-black/40 border border-white/10">
+                  <div className="text-slate-400">Unified Emergency (ERSS)</div>
+                  <div className="text-base font-black text-amber-400 font-mono mt-0.5">112</div>
+                </div>
+                <div className="p-3 rounded-xl bg-black/40 border border-white/10">
+                  <div className="text-slate-400">NDRF HQ Control Room</div>
+                  <div className="text-sm font-bold text-cyan-300 font-mono mt-1">+91-11-24363260</div>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1">
+                <div className="font-semibold text-white">PENELOPE / HillSafe Platform</div>
+                <p className="text-slate-400">
+                  Advisory Only — Follow official alerts from IMD, CWC, SDMA &amp; NDMA during active weather emergencies.
+                </p>
               </div>
             </div>
           </div>

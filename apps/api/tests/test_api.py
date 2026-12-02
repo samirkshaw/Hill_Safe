@@ -95,6 +95,25 @@ def test_sensors_list(client):
     assert any(s["sensor_code"] == "RIV-ALK-01" for s in sensors)
 
 
+def test_sensor_readings_and_simulate_surge(client):
+    sensors = client.get("/api/v1/sensors").json()
+    target_code = sensors[0]["sensor_code"]
+
+    surge_res = client.post(f"/api/v1/sensors/simulate-surge?sensor_code={target_code}")
+    assert surge_res.status_code == 200
+    surge_data = surge_res.json()
+    assert surge_data["sensor_code"] == target_code
+    assert surge_data["source"] == "simulated"
+    assert surge_data["sim_badge"] is True
+    assert surge_data["water_level_m"] > 0
+
+    readings_res = client.get(f"/api/v1/sensors/{target_code}/readings?limit=10")
+    assert readings_res.status_code == 200
+    readings = readings_res.json()
+    assert len(readings) >= 1
+    assert readings[0]["station_or_cell_id"] == target_code
+
+
 def test_alerts_trigger_with_graceful_degradation(client):
     # Get basin id
     v_res = client.get("/api/v1/villages")

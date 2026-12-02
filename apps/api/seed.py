@@ -151,6 +151,27 @@ def seed_database():
                     status=loc_info.get("status", "Ready")
                 )
                 db.add(location)
+            db.flush()
+
+            # Link settlements to their nearest safe shelter (preferring higher ground)
+            region_shelters = db.execute(
+                select(Location).where(Location.region_id == region.id, Location.type == "shelter")
+            ).scalars().all()
+            if region_shelters:
+                settlements = db.execute(
+                    select(Location).where(
+                        Location.region_id == region.id,
+                        Location.type != "shelter",
+                        Location.safe_shelter_id.is_(None)
+                    )
+                ).scalars().all()
+                for loc in settlements:
+                    best_sh = min(
+                        region_shelters,
+                        key=lambda s: ((s.lat - loc.lat) ** 2 + (s.lon - loc.lon) ** 2)
+                        * (0.7 if s.elevation_m > loc.elevation_m else 1.3)
+                    )
+                    loc.safe_shelter_id = best_sh.id
 
             # Seed Terrain Grid Cells
             c_lon, c_lat = r_info["centroid"]

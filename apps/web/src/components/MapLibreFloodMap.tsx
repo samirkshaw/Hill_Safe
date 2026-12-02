@@ -320,16 +320,16 @@ export default function MapLibreFloodMap({ geoJsonData }: MapProps) {
           Chamoli
         </button>
         <button
-          onClick={() => focusBasin(30.45, 79.05, 9.5)}
+          onClick={() => focusBasin(31.9579, 77.1095, 9.5)}
           className="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 transition"
         >
-          Mandakini
+          Kullu
         </button>
         <button
-          onClick={() => focusBasin(11.53, 76.13, 10.5)}
+          onClick={() => focusBasin(11.6854, 76.1320, 10.5)}
           className="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 transition"
         >
-          Wayanad Ghats
+          Wayanad
         </button>
       </div>
 

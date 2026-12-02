@@ -31,6 +31,8 @@ import {
 import Link from "next/link";
 import { signInWithEmail, isTripamAdmin } from "@/lib/firebase";
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
 export default function AdminPortalPage() {
   const { currentUser, setCurrentUser, setAuthModalOpen } = usePenelopeStore();
 
@@ -50,7 +52,7 @@ export default function AdminPortalPage() {
     try {
       setLoading(true);
       const token = currentUser?.accessToken || "";
-      const res = await fetch("http://localhost:8000/api/v1/admin/warning-intelligence", {
+      const res = await fetch(`${API_BASE}/api/v1/admin/warning-intelligence`, {
         headers: {
           Authorization: `Bearer ${token}`,
           "X-User-Email": currentUser?.email || "tripambiswas007@gmail.com",
@@ -107,7 +109,7 @@ export default function AdminPortalPage() {
   const handleBroadcastAlert = async () => {
     try {
       setActionLoading(true);
-      const res = await fetch("http://localhost:8000/api/v1/admin/warnings/action", {
+      const res = await fetch(`${API_BASE}/api/v1/admin/warnings/action`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -137,7 +139,7 @@ export default function AdminPortalPage() {
 
   const handleUpdateEvacuation = async (villageName: string, nextStatus: string) => {
     try {
-      await fetch("http://localhost:8000/api/v1/admin/warnings/action", {
+      await fetch(`${API_BASE}/api/v1/admin/warnings/action`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

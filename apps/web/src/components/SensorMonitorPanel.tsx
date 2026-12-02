@@ -10,11 +10,12 @@ export default function SensorMonitorPanel() {
   const { isSensorPanelOpen, setSensorPanelOpen, setSimulatedSurgeNotice } = usePenelopeStore();
   const queryClient = useQueryClient();
 
-  const { data: sensors, isLoading, refetch } = useQuery({
+  const { data: sensors, isLoading, isError, refetch } = useQuery({
     queryKey: ["sensors"],
     queryFn: fetchSensors,
     enabled: isSensorPanelOpen,
     refetchInterval: 8000,
+    retry: 1,
   });
 
   const [activeSurgeSensor, setActiveSurgeSensor] = useState<string | null>(null);
@@ -65,6 +66,16 @@ export default function SensorMonitorPanel() {
       <div className="p-4 space-y-3 max-h-[70vh] overflow-y-auto">
         {isLoading ? (
           <div className="text-center py-8 text-xs text-slate-400">Loading river gauges...</div>
+        ) : isError ? (
+          <div className="p-4 rounded-xl bg-amber-950/30 border border-amber-500/30 text-xs text-amber-200 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold">Telemetry API Offline</div>
+              <p className="text-slate-400 mt-0.5">
+                Unable to reach backend river-gauge API. Ensure FastAPI is running or configure <code>NEXT_PUBLIC_API_URL</code>.
+              </p>
+            </div>
+          </div>
         ) : sensors?.length ? (
           sensors.map((sensor: any) => {
             const isSimulated = sensor.is_simulated || sensor.latest_reading?.source === "simulated";

@@ -2,7 +2,7 @@
 # Tagline: "Data today. Safer tomorrows."
 # Pillars: Predict · Prepare · Protect
 
-.PHONY: help dev build up down restart logs test lint migrate seed ingest clean
+.PHONY: help dev build up down restart logs test lint migrate seed ingest train clean
 
 help:
 	@echo "Available commands:"
@@ -15,6 +15,7 @@ help:
 	@echo "  make migrate   - Run Alembic database migrations"
 	@echo "  make seed      - Ingest real external data and seed 3 regions"
 	@echo "  make ingest    - Run Part 2 terrain, weather, river, and sensor pipeline"
+	@echo "  make train     - Train LightGBM, Random Forest, and LSTM models"
 	@echo "  make lint      - Lint code across backend and frontend"
 	@echo "  make clean     - Remove cache and temporary artifacts"
 
@@ -45,12 +46,15 @@ seed:
 ingest:
 	python -m apps.api.ingestion.run_ingest
 
+train:
+	python -m ml.train
+
 test:
 	python -m pytest apps/api/tests ml/tests -v
 
 lint:
 	python -m flake8 apps/api ml --max-line-length=120 --ignore=E203,W503 || true
-	cd apps/web && pnpm lint
+	cd apps/web && npm run lint
 
 clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +

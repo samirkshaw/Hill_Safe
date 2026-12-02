@@ -7,9 +7,21 @@ Tests:
 4. Administrative actions (emergency broadcast & evacuation milestone updates)
 """
 
+import os
+os.environ["TESTING"] = "true"
+
 import pytest
 from fastapi.testclient import TestClient
 from apps.api.main import app
+from apps.api.database import init_db
+from apps.api.seed import seed_database
+
+
+@pytest.fixture(scope="module", autouse=True)
+def setup_admin_test_db():
+    init_db()
+    seed_database()
+
 
 client = TestClient(app)
 

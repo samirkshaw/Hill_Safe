@@ -27,6 +27,7 @@ wheels/
 
 # Virtual Environment
 .venv/
+.venv*/
 env/
 venv/
 ENV/
@@ -49,10 +50,13 @@ apps/web/node_modules/
 apps/web/.next/
 apps/web/out/
 apps/web/build/
+apps/web/tsconfig.tsbuildinfo
+.vercel
 .pnpm-store/
 node_modules/
 
-# OS
+# OS & Logs
 .DS_Store
 Thumbs.db
+*.log
 

@@ -6,7 +6,7 @@ from typing import List, Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from apps.api.database import get_db
 from apps.api.models import Alert, AlertDelivery, Basin, Village, Region, User
@@ -46,17 +46,24 @@ def dispatch_authority_alert(
 
     alert = Alert(
         region_id=region_id,
+        basin_id=region_id,
         severity=payload.severity,
         message_i18n={"en": payload.message, "hi": payload.message},
         title=payload.title,
         message=payload.message,
         issued_by=current_user.email,
-        status="active"
+        status="Active"
     )
     db.add(alert)
-    db.commit()
+    db.flush()
+    deliveries = alert_dispatcher.dispatch_alert(db, alert, channels=payload.channels)
     db.refresh(alert)
-    return {"status": "dispatched", "alert_id": alert.id, "issued_by": current_user.email}
+    return {
+        "status": "dispatched",
+        "alert_id": alert.id,
+        "issued_by": current_user.email,
+        "deliveries": [{"channel": d.channel, "status": d.status} for d in deliveries]
+    }
 
 
 @router.get("", response_model=List[AlertResponse])
@@ -69,11 +76,11 @@ def list_alerts(
 ):
     stmt = select(Alert).order_by(Alert.triggered_at.desc()).limit(limit)
     if basin_id:
-        stmt = stmt.where(Alert.basin_id == basin_id)
+        stmt = stmt.where((Alert.basin_id == basin_id) | (Alert.region_id == basin_id))
     if severity:
-        stmt = stmt.where(Alert.severity == severity)
+        stmt = stmt.where(func.lower(Alert.severity) == severity.lower())
     if status:
-        stmt = stmt.where(Alert.status == status)
+        stmt = stmt.where(func.lower(Alert.status) == status.lower())
 
     alerts = db.execute(stmt).scalars().all()
     return alerts
@@ -81,7 +88,7 @@ def list_alerts(
 
 @router.get("/active", response_model=List[AlertResponse])
 def list_active_alerts(db: Session = Depends(get_db)):
-    stmt = select(Alert).where(Alert.status == "Active").order_by(Alert.triggered_at.desc())
+    stmt = select(Alert).where(func.lower(Alert.status) == "active").order_by(Alert.triggered_at.desc())
     alerts = db.execute(stmt).scalars().all()
     return alerts
 
@@ -93,13 +100,16 @@ def trigger_manual_alert(payload: ManualAlertTriggerRequest, db: Session = Depen
     Dispatches across requested channels (SMS, Telegram, Email, Webhook, Push)
     and stores delivery success/failure/skipped status per recipient.
     """
-    basin = db.execute(select(Basin).where(Basin.id == payload.basin_id)).scalars().first()
+    if payload.basin_id == "default":
+        basin = db.execute(select(Basin)).scalars().first()
+    else:
+        basin = db.execute(select(Basin).where(Basin.id == payload.basin_id)).scalars().first()
     if not basin:
         raise HTTPException(status_code=404, detail="Basin not found")
 
     alert = Alert(
-        region_id=payload.basin_id,
-        basin_id=payload.basin_id,
+        region_id=basin.id,
+        basin_id=basin.id,
         village_id=payload.village_id,
         severity=payload.severity,
         title=payload.title,

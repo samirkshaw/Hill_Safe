@@ -97,7 +97,7 @@ class BasinResponse(OrmBase):
 class AlertDeliveryResponse(OrmBase):
     id: str
     channel: str
-    recipient: str
+    recipient: Optional[str] = "Broadcast Group"
     status: str  # pending, delivered, failed, skipped_unconfigured
     error_message: Optional[str] = None
     attempted_at: datetime
@@ -106,13 +106,13 @@ class AlertDeliveryResponse(OrmBase):
 class AlertResponse(OrmBase):
     id: str
     village_id: Optional[str] = None
-    basin_id: str
+    basin_id: Optional[str] = None
     severity: str
-    title: str
+    title: Optional[str] = None
     title_hi: Optional[str] = None
-    message: str
+    message: Optional[str] = None
     message_hi: Optional[str] = None
-    risk_score: float
+    risk_score: float = 0.5
     triggered_at: datetime
     status: str
     deliveries: List[AlertDeliveryResponse] = []

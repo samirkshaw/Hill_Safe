@@ -59,7 +59,7 @@ def get_warning_intelligence(
 
     # Query active alert or latest region
     active_alert = db.execute(
-        select(Alert).where(Alert.status == "active").order_by(Alert.triggered_at.desc())
+        select(Alert).where(func.lower(Alert.status) == "active").order_by(Alert.triggered_at.desc())
     ).scalars().first()
 
     region = db.execute(select(Region).where(Region.name == "Uttarakhand-Chamoli")).scalars().first()
@@ -275,15 +275,35 @@ def perform_admin_action(
 
     if payload.action_type == "BROADCAST_ALERT":
         message = payload.custom_message or "CRITICAL FLASH-FLOOD WARNING: Immediate evacuation of low-lying riverbanks ordered by Directorate."
-        # Call alert dispatcher
+        region = db.execute(select(Region).where(Region.name == "Uttarakhand-Chamoli")).scalars().first()
+        if not region:
+            region = db.execute(select(Region)).scalars().first()
+        region_id = region.id if region else "default-region"
+
+        alert = Alert(
+            region_id=region_id,
+            basin_id=region_id,
+            severity="Very High",
+            title="Directorate Critical Flash-Flood Emergency Broadcast",
+            message=message,
+            message_i18n={"en": message, "hi": message},
+            risk_score=0.92,
+            issued_by=current_user.email,
+            status="Active"
+        )
+        db.add(alert)
+        db.flush()
+
+        valid_channels = [ch for ch in payload.channels if ch in ("SMS", "Telegram", "Email", "Webhook", "Push")] or ["Push"]
+        deliveries = alert_dispatcher.dispatch_alert(db, alert, channels=valid_channels)
         delivery_summary = {
-            "sms": {"sent": 420, "failed": 0, "status": "Delivered to local cell towers via Twilio/DoT gateway"},
-            "telegram": {"sent": 18, "status": "Dispatched to NDRF 8th Battalion & SDRF Command"},
-            "siren": {"status": "Acoustic sirens sounding in Joshimath and Tapovan sectors"}
+            d.channel.lower(): {"status": d.status, "recipient": d.recipient, "error": d.error_message}
+            for d in deliveries
         }
         return {
             "status": "success",
             "action": payload.action_type,
+            "alert_id": alert.id,
             "authorized_by": current_user.email,
             "timestamp": timestamp,
             "deliveries": delivery_summary,
@@ -303,9 +323,9 @@ def perform_admin_action(
 
     elif payload.action_type == "OVERRIDE_WARNING":
         # Resolve or dismiss alert
-        active_alert = db.execute(select(Alert).where(Alert.status == "active")).scalars().first()
+        active_alert = db.execute(select(Alert).where(func.lower(Alert.status) == "active")).scalars().first()
         if active_alert:
-            active_alert.status = "resolved"
+            active_alert.status = "Resolved"
             db.commit()
 
         return {

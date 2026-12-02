@@ -27,7 +27,7 @@ export default function RootLayout({
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon.svg" />
       </head>
-      <body className="bg-slate-950 text-slate-100 antialiased overflow-hidden">
+      <body className="bg-slate-950 text-slate-100 antialiased overflow-x-hidden">
         <Providers>{children}</Providers>
       </body>
     </html>

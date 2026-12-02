@@ -30,6 +30,15 @@ export default function HomePage() {
   useEffect(() => {
     const wsUrl = process.env.NEXT_PUBLIC_WS_URL;
     if (!wsUrl) return;
+    // Skip connecting to ws://localhost when hosted on an external HTTPS origin
+    if (
+      typeof window !== "undefined" &&
+      wsUrl.includes("localhost") &&
+      window.location.hostname !== "localhost" &&
+      window.location.hostname !== "127.0.0.1"
+    ) {
+      return;
+    }
 
     let ws: WebSocket | null = null;
 

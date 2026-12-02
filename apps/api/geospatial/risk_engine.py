@@ -396,7 +396,7 @@ def get_region_summary_stats(
     active_alerts = db.execute(
         select(func.count(Alert.id))
         .where(Alert.region_id == region.id)
-        .where(Alert.status == "active")
+        .where(func.lower(Alert.status) == "active")
     ).scalar() or 0
 
     sensors_online = db.execute(

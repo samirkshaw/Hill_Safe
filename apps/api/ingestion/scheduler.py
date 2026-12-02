@@ -67,7 +67,7 @@ async def run_sensor_simulation_cycle():
 
 def start_scheduler():
     if scheduler.running:
-        return
+        return scheduler
 
     # Add jobs per requirements:
     # 1. Weather ingestion: every 30 minutes
@@ -99,6 +99,7 @@ def start_scheduler():
 
     scheduler.start()
     logger.info("APScheduler started with Part 2 ingestion jobs.")
+    return scheduler
 
 
 def stop_scheduler():

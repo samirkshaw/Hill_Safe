@@ -8,7 +8,7 @@ import hmac
 import hashlib
 from typing import List, Optional
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field, ConfigDict
 from sqlalchemy.orm import Session
 from sqlalchemy import select
@@ -16,6 +16,8 @@ from sqlalchemy import select
 from apps.api.database import get_db
 from apps.api.models import SensorDevice, RiverObs
 from apps.api.ingestion.resilience import ingest_health
+from apps.api.ingestion.scheduler import latest_broadcast_events
+from apps.api.geospatial.events import risk_event_bus
 
 router = APIRouter(prefix="/sensors", tags=["Sensors"])
 
@@ -161,3 +163,88 @@ def list_sensors(region_id: Optional[str] = None, basin_id: Optional[str] = None
             }
         })
     return results
+
+
+@router.get("/{sensor_code}/readings", response_model=List[SensorReadingResponse])
+def get_sensor_readings(
+    sensor_code: str,
+    limit: int = Query(50, ge=1, le=500),
+    db: Session = Depends(get_db)
+):
+    """Returns historical time-series readings for a river gauge station."""
+    readings = db.execute(
+        select(RiverObs)
+        .where(RiverObs.station_or_cell_id == sensor_code)
+        .order_by(RiverObs.ts.desc())
+        .limit(limit)
+    ).scalars().all()
+    return readings
+
+
+@router.post("/simulate-surge")
+def simulate_sensor_surge(
+    sensor_code: str = Query(..., description="Sensor code to simulate upstream runoff surge"),
+    db: Session = Depends(get_db)
+):
+    """
+    On-demand trigger to simulate an upstream cloudburst runoff surge on a simulated sensor.
+    Strictly tags records with source='simulated' and sim_badge=True (Hard Rule 3).
+    """
+    sensor = db.execute(
+        select(SensorDevice).where(SensorDevice.sensor_code == sensor_code)
+    ).scalars().first()
+    if not sensor:
+        raise HTTPException(status_code=404, detail=f"Sensor '{sensor_code}' not found")
+
+    now = datetime.utcnow()
+    surge_level = round(max(sensor.danger_level_m + 0.35, sensor.warning_level_m + 1.2), 2)
+    surge_ror = 0.85
+    surge_discharge = round(12.5 * (surge_level ** 1.5), 1)
+
+    reading = RiverObs(
+        station_or_cell_id=sensor.sensor_code,
+        sensor_id=sensor.id,
+        ts=now,
+        timestamp=now,
+        level_m=surge_level,
+        water_level_m=surge_level,
+        discharge_m3s=surge_discharge,
+        discharge_rate_m3s=surge_discharge,
+        rate_of_rise_mh=surge_ror,
+        source="simulated",
+    )
+    db.add(reading)
+    sensor.last_seen = now
+    sensor.status = "online"
+    db.commit()
+    db.refresh(reading)
+
+    ingest_health.record_run("sensor", 1)
+
+    event_payload = {
+        "type": "SENSOR_TELEMETRY",
+        "timestamp": now.isoformat() + "Z",
+        "data": {
+            "sensor_code": sensor.sensor_code,
+            "name": sensor.name,
+            "water_level_m": surge_level,
+            "discharge_m3s": surge_discharge,
+            "rate_of_rise_mh": surge_ror,
+            "source": "simulated",
+            "sim_badge": True,
+        },
+    }
+    latest_broadcast_events.append(event_payload)
+    risk_event_bus.publish(event_payload)
+
+    return {
+        "status": "simulated_surge_triggered",
+        "sensor_code": sensor.sensor_code,
+        "water_level_m": surge_level,
+        "discharge_m3s": surge_discharge,
+        "rate_of_rise_mh": surge_ror,
+        "danger_level_m": sensor.danger_level_m,
+        "source": "simulated",
+        "sim_badge": True,
+        "timestamp": now.isoformat() + "Z",
+    }

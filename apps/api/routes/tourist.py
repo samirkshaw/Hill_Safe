@@ -84,13 +84,20 @@ def get_tourist_advice(
         db, t_lon, lat, region_id=closest_loc.region_id
     )
 
-    # Weather summary
+    # Weather summary (check location-level first, then basin-level)
     weather = db.execute(
         select(WeatherObs)
         .where(WeatherObs.location_id == closest_loc.id)
         .order_by(WeatherObs.ts.desc())
         .limit(1)
     ).scalar_one_or_none()
+    if not weather:
+        weather = db.execute(
+            select(WeatherObs)
+            .where(WeatherObs.basin_id == closest_loc.region_id)
+            .order_by(WeatherObs.ts.desc())
+            .limit(1)
+        ).scalar_one_or_none()
 
     rain_val = weather.rain_3h_mm if weather else 10.0
     temp_val = weather.temp_c if weather else 18.0

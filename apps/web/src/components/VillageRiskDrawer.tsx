@@ -72,6 +72,46 @@ export default function VillageRiskDrawer() {
             </div>
           </div>
 
+          {/* 24h & 48h Multi-Horizon Projections */}
+          {(village.risk_24h !== undefined || village.risk_48h !== undefined) && (
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-center justify-between">
+                <span className="text-slate-400">24h Forecast</span>
+                <span className="font-bold text-slate-200">
+                  {Math.round((village.risk_24h ?? 0) * 100)}% ({village.risk_24h_level || "Low"})
+                </span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-center justify-between">
+                <span className="text-slate-400">48h Forecast</span>
+                <span className="font-bold text-slate-200">
+                  {Math.round((village.risk_48h ?? 0) * 100)}% ({village.risk_48h_level || "Low"})
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Causal ML Drivers */}
+          {Array.isArray(village.drivers) && village.drivers.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                Key Hydrological Drivers
+              </div>
+              <div className="space-y-1.5">
+                {village.drivers.slice(0, 3).map((d: any, idx: number) => (
+                  <div key={idx} className="p-2.5 rounded-xl bg-slate-900/50 border border-slate-800/80 text-xs">
+                    <div className="flex items-center justify-between font-semibold text-slate-200">
+                      <span>{d.factor}</span>
+                      <span className="text-[10px] font-mono text-sky-400">{d.value}</span>
+                    </div>
+                    {d.description && (
+                      <p className="text-[11px] text-slate-400 mt-0.5">{d.description}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Terrain & Catchment Metrics */}
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="p-2.5 rounded-xl bg-slate-900/60 border border-slate-800/80">

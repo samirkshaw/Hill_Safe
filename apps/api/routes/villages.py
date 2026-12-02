@@ -11,7 +11,7 @@ from sqlalchemy import select
 from apps.api.database import get_db
 from apps.api.models import Village, Shelter, Alert
 from apps.api.schemas import VillageResponse
-from apps.api.geospatial.risk_engine import rollup_location_risk
+from apps.api.geospatial.risk_engine import rollup_location_risk, haversine_km
 
 router = APIRouter(prefix="/villages", tags=["Villages"])
 
@@ -23,9 +23,9 @@ def list_villages(
     search: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    stmt = select(Village)
+    stmt = select(Village).where(Village.type != "shelter")
     if basin_id:
-        stmt = stmt.where(Village.basin_id == basin_id)
+        stmt = stmt.where((Village.basin_id == basin_id) | (Village.region_id == basin_id))
     if risk_level:
         stmt = stmt.where(Village.current_risk_level == risk_level)
     if search:
@@ -57,6 +57,16 @@ def get_village_detail(village_id: str, db: Session = Depends(get_db)):
     safe_shelter = None
     if village.safe_shelter_id:
         safe_shelter = db.execute(select(Shelter).where(Shelter.id == village.safe_shelter_id)).scalars().first()
+    if not safe_shelter:
+        shelters = db.execute(
+            select(Shelter).where(Shelter.region_id == village.region_id, Shelter.type == "shelter")
+        ).scalars().all()
+        if shelters:
+            safe_shelter = min(
+                shelters,
+                key=lambda s: haversine_km(village.lat, village.lon, s.lat, s.lon)
+                - (0.5 if s.elevation_m > village.elevation_m else 0.0)
+            )
 
     recent_alerts = db.execute(
         select(Alert)
