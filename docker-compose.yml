@@ -7,7 +7,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: penelope
-      POSTGRES_PASSWORD: penelope_dev_secret
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment}
       POSTGRES_DB: penelope_db
     ports:
       - "5432:5432"
@@ -45,10 +45,12 @@ services:
     restart: always
     environment:
       - ENVIRONMENT=production
+      - DEBUG=false
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in the environment}
       - API_HOST=0.0.0.0
       - API_PORT=8000
-      - DATABASE_URL=postgresql+asyncpg://penelope:penelope_dev_secret@db:5432/penelope_db
-      - DATABASE_SYNC_URL=postgresql://penelope:penelope_dev_secret@db:5432/penelope_db
+      - DATABASE_URL=postgresql+asyncpg://penelope:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment}@db:5432/penelope_db
+      - DATABASE_SYNC_URL=postgresql://penelope:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment}@db:5432/penelope_db
       - REDIS_URL=redis://redis:6379/0
       - SIMULATE_SENSORS=True
       - MODEL_DIR=/app/ml/models
@@ -79,8 +81,10 @@ services:
     command: python -m apps.api.worker
     environment:
       - ENVIRONMENT=production
-      - DATABASE_URL=postgresql+asyncpg://penelope:penelope_dev_secret@db:5432/penelope_db
-      - DATABASE_SYNC_URL=postgresql://penelope:penelope_dev_secret@db:5432/penelope_db
+      - DEBUG=false
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in the environment}
+      - DATABASE_URL=postgresql+asyncpg://penelope:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment}@db:5432/penelope_db
+      - DATABASE_SYNC_URL=postgresql://penelope:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment}@db:5432/penelope_db
       - REDIS_URL=redis://redis:6379/0
       - SIMULATE_SENSORS=True
       - MODEL_DIR=/app/ml/models
